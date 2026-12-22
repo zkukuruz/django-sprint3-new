@@ -1,3 +1,4 @@
+
 from django.shortcuts import render, get_object_or_404
 from django.utils import timezone
 
@@ -16,6 +17,8 @@ def index(request):
         'blog/index.html',
         {'post_list': post_list},
     )
+
+
 def post_detail(request, id):
     detail_post = get_object_or_404(
         Post,
