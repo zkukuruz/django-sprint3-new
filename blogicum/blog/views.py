@@ -1,16 +1,24 @@
-
-from django.shortcuts import render, get_object_or_404
+from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 
-from blog.models import Post, Category
+from blog.constants import POSTS_PER_PAGE
+from blog.models import Category, Post
 
 
-def index(request):
-    post_list = Post.objects.filter(
+def get_published_posts(queryset=Post.objects):
+    return queryset.select_related(
+        'author',
+        'category',
+        'location',
+    ).filter(
         is_published=True,
         pub_date__lte=timezone.now(),
         category__is_published=True,
-    ).order_by('-pub_date')[:5]
+    )
+
+
+def index(request):
+    post_list = get_published_posts()[:POSTS_PER_PAGE]
 
     return render(
         request,
@@ -19,13 +27,10 @@ def index(request):
     )
 
 
-def post_detail(request, id):
+def post_detail(request, post_id):
     detail_post = get_object_or_404(
-        Post,
-        id=id,
-        is_published=True,
-        pub_date__lte=timezone.now(),
-        category__is_published=True,
+        get_published_posts(),
+        id=post_id,
     )
     return render(request, 'blog/detail.html', {'post': detail_post})
 
@@ -37,11 +42,7 @@ def category_posts(request, category_slug):
         is_published=True,
     )
 
-    posts = Post.objects.filter(
-        category=category,
-        is_published=True,
-        pub_date__lte=timezone.now(),
-    ).order_by('-pub_date')
+    posts = get_published_posts(category.posts)
 
     return render(
         request,
